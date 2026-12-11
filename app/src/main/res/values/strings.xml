@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Chauhan Fitness Arena</string>
+    <string name="gym_brand_title">CHAUHAN FITNESS ARENA</string>
+    <string name="gym_tagline">STRENGTH · DISCIPLINE · TRANSFORMATION</string>
+    <string name="owner_name">Mr. Anku Chauhan</string>
+    <string name="manager_name">Kartik Sharma</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_manager">Manager</string>
+    <string name="role_member">Member</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="local_mode_notice">Running in secure local device storage mode. Enable Firebase to synchronize live across Web and multiple devices.</string>
+    <string name="app_qr_title">Chauhan Fitness Arena QR</string>
+    <string name="app_qr_subtitle">Scan to launch app &amp; connect</string>
+</resources>

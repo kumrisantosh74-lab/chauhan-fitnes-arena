@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Outer Red Glow Halo -->
+    <path
+        android:fillColor="#26FF2020"
+        android:pathData="M60,8 A52,52 0 1,1 59.9,8 Z" />
+    <!-- Sticker Badge Base -->
+    <path
+        android:fillColor="#171717"
+        android:strokeColor="#FFFF2020"
+        android:strokeWidth="2.4"
+        android:pathData="M60,14 A46,46 0 1,1 59.9,14 Z" />
+    <!-- Center Bar (Tilted Dumbbell -32 deg) -->
+    <group
+        android:pivotX="60"
+        android:pivotY="60"
+        android:rotation="-32">
+        <!-- Steel Shaft -->
+        <path
+            android:fillColor="#D4D4DC"
+            android:pathData="M28,56 L92,56 L92,64 L28,64 Z" />
+        <!-- Knurled Red Center Grip -->
+        <path
+            android:fillColor="#FF2020"
+            android:pathData="M45,55 L75,55 L75,65 L45,65 Z" />
+        <!-- Grip Highlights -->
+        <path
+            android:fillColor="#FF6B6B"
+            android:pathData="M49,56.5 L71,56.5 L71,58.5 L49,58.5 Z" />
+        <!-- Left Inner Heavy Plate -->
+        <path
+            android:fillColor="#26262B"
+            android:strokeColor="#FF2020"
+            android:strokeWidth="2"
+            android:pathData="M29,34 L38,34 C39.5,34 41,35.5 41,37 L41,83 C41,84.5 39.5,86 38,86 L29,86 C27.5,86 26,84.5 26,83 L26,37 C26,35.5 27.5,34 29,34 Z" />
+        <!-- Left Outer Plate -->
+        <path
+            android:fillColor="#FF2020"
+            android:pathData="M18,41 L25,41 C26,41 27,42 27,43 L27,77 C27,78 26,79 25,79 L18,79 C17,79 16,78 16,77 L16,43 C16,42 17,41 18,41 Z" />
+        <!-- Left End Cap -->
+        <path
+            android:fillColor="#E5E7EB"
+            android:pathData="M11,53 L16,53 L16,67 L11,67 C10,67 9.5,66 9.5,65 L9.5,55 C9.5,54 10,53 11,53 Z" />
+        <!-- Right Inner Heavy Plate -->
+        <path
+            android:fillColor="#26262B"
+            android:strokeColor="#FF2020"
+            android:strokeWidth="2"
+            android:pathData="M82,34 L91,34 C92.5,34 94,35.5 94,37 L94,83 C94,84.5 92.5,86 91,86 L82,86 C80.5,86 79,84.5 79,83 L79,37 C79,35.5 80.5,34 82,34 Z" />
+        <!-- Right Outer Plate -->
+        <path
+            android:fillColor="#FF2020"
+            android:pathData="M95,41 L102,41 C103,41 104,42 104,43 L104,77 C104,78 103,79 102,79 L95,79 C94,79 93,78 93,77 L93,43 C93,42 94,41 95,41 Z" />
+        <!-- Right End Cap -->
+        <path
+            android:fillColor="#E5E7EB"
+            android:pathData="M104,53 L109,53 C110,53 110.5,54 110.5,55 L110.5,65 C110.5,66 110,67 109,67 L104,67 Z" />
+    </group>
+</vector>

@@ -1,0 +1,6 @@
+{
+  "name": "Chauhan Fitness Arena",
+  "description": "Gym management app for Chauhan Fitness Arena with role-based Owner, Manager, and Member portals, unique CFA Member IDs, fee tracking, and real-time Firestore sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

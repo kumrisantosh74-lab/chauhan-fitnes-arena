@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="140dp"
+    android:viewportWidth="140"
+    android:viewportHeight="140">
+    <!-- Hex Weight Plate Silhouette -->
+    <path
+        android:fillColor="#1A1A1E"
+        android:strokeColor="#FF2020"
+        android:strokeWidth="2.5"
+        android:pathData="M70,12 L120,41 L120,99 L70,128 L20,99 L20,41 Z" />
+    <path
+        android:fillColor="#0B0B0B"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M70,22 L111,46 L111,94 L70,118 L29,94 L29,46 Z" />
+    <!-- Inner Red Power Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2020"
+        android:strokeWidth="3"
+        android:pathData="M70,38 A32,32 0 1,1 69.9,38 Z" />
+    <!-- Dumbbell Icon Inside Crest -->
+    <group
+        android:pivotX="70"
+        android:pivotY="70"
+        android:rotation="-25">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M48,67 L92,67 L92,73 L48,73 Z" />
+        <path
+            android:fillColor="#FF2020"
+            android:pathData="M43,55 L50,55 L50,85 L43,85 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M37,60 L43,60 L43,80 L37,80 Z" />
+        <path
+            android:fillColor="#FF2020"
+            android:pathData="M90,55 L97,55 L97,85 L90,85 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M97,60 L103,60 L103,80 L97,80 Z" />
+    </group>
+</vector>

@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Google-authenticated user metadata scoped strictly to request.auth.uid.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Google account display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "lastRole": { "type": "string", "enum": ["OWNER", "MANAGER", "MEMBER"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ArenaConfig": {
+      "title": "ArenaConfig",
+      "description": "Shared Chauhan Fitness Arena settings, manager permissions, notification rules, and staff authorization lists.",
+      "type": "object",
+      "properties": {
+        "arenaName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "managerEmail": { "type": "string" },
+        "nextMemberNumber": { "type": "integer" },
+        "nextReceiptNumber": { "type": "integer" },
+        "canRegisterMembers": { "type": "boolean" },
+        "canUpdateMembers": { "type": "boolean" },
+        "canUploadPhotos": { "type": "boolean" },
+        "canRecordCashUpi": { "type": "boolean" },
+        "canProcessOnlinePayments": { "type": "boolean" },
+        "canGenerateReceipts": { "type": "boolean" },
+        "canManageAttendance": { "type": "boolean" },
+        "canDeactivateMembers": { "type": "boolean" },
+        "feeReminderEnabled": { "type": "boolean" },
+        "overdueAlertEnabled": { "type": "boolean" },
+        "paymentReceiptAlertEnabled": { "type": "boolean" },
+        "dailyCollectionSummaryEnabled": { "type": "boolean" },
+        "reminderDaysBeforeDue": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "arenaName", "ownerUid", "staffUids", "staffEmails",
+        "nextMemberNumber", "nextReceiptNumber",
+        "canRegisterMembers", "canUpdateMembers", "canUploadPhotos",
+        "canRecordCashUpi", "canProcessOnlinePayments", "canGenerateReceipts",
+        "canManageAttendance", "canDeactivateMembers",
+        "feeReminderEnabled", "overdueAlertEnabled",
+        "paymentReceiptAlertEnabled", "dailyCollectionSummaryEnabled",
+        "reminderDaysBeforeDue", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicCounters": {
+      "title": "PublicCounters",
+      "description": "Monotonic member ID and receipt sequence counters for atomic ID allocation.",
+      "type": "object",
+      "properties": {
+        "nextMemberNumber": { "type": "integer" },
+        "nextReceiptNumber": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["nextMemberNumber", "nextReceiptNumber", "updatedAt"]
+    },
+    "MembershipPlan": {
+      "title": "MembershipPlan",
+      "description": "Gym membership plan catalog (e.g., Monthly ₹900, Three-Month Offer ₹2,500).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "durationMonths": { "type": "integer" },
+        "feeInr": { "type": "integer" },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "name", "durationMonths", "feeInr", "description",
+        "active", "featured", "ownerUid", "staffUids", "staffEmails",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "Owner and Manager staff credentials (PIN hashes) restricted strictly to staff.",
+      "type": "object",
+      "properties": {
+        "staffKey": { "type": "string", "enum": ["OWNER", "MANAGER"] },
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "pinHash": { "type": "string" },
+        "defaultPin": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "staffKey", "fullName", "username", "pinHash", "defaultPin",
+        "ownerUid", "staffUids", "staffEmails", "createdAt", "updatedAt"
+      ]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Gym member profile with unique CFA ID, plan status, PII contact number, and owner/member scoping.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "contactNumber": { "type": "string" },
+        "photoPath": { "type": "string" },
+        "photoThumbBase64": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "registrationDate": { "type": "integer" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "planFeeInr": { "type": "integer" },
+        "membershipStartDate": { "type": "integer" },
+        "lastPaymentDate": { "type": "integer" },
+        "nextFeeDueDate": { "type": "integer" },
+        "deactivated": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "memberId", "fullName", "contactNumber", "passwordHash",
+        "registrationDate", "planId", "planName", "planFeeInr",
+        "membershipStartDate", "lastPaymentDate", "nextFeeDueDate",
+        "deactivated", "notes", "memberUid", "ownerUid",
+        "staffUids", "staffEmails", "createdAt", "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable INR fee payment receipt linked to member and staff.",
+      "type": "object",
+      "properties": {
+        "receiptNumber": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "UPI", "ONLINE_CARD", "ONLINE_NETBANKING"] },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "AUTHORIZED_ONLINE"] },
+        "transactionRef": { "type": "string" },
+        "paymentDate": { "type": "integer" },
+        "periodStartDate": { "type": "integer" },
+        "periodEndDate": { "type": "integer" },
+        "recordedByRole": { "type": "string", "enum": ["OWNER", "MANAGER", "MEMBER"] },
+        "recordedByName": { "type": "string" },
+        "notes": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "receiptNumber", "memberId", "memberName", "planId", "planName",
+        "amountInr", "paymentMethod", "paymentStatus", "transactionRef",
+        "paymentDate", "periodStartDate", "periodEndDate",
+        "recordedByRole", "recordedByName", "notes",
+        "memberUid", "ownerUid", "staffUids", "staffEmails", "createdAt"
+      ]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily gym check-in and check-out record per member per date.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "checkInTime": { "type": "integer" },
+        "checkOutTime": { "type": "integer" },
+        "markedByName": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "memberId", "memberName", "dateKey", "checkInTime", "markedByName",
+        "memberUid", "ownerUid", "staffUids", "staffEmails",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable staff and member activity log visible to the Owner.",
+      "type": "object",
+      "properties": {
+        "actorRole": { "type": "string", "enum": ["OWNER", "MANAGER", "MEMBER", "SYSTEM"] },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "timestampMs": { "type": "integer" },
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "staffEmails": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "actorRole", "actorName", "action", "targetId", "details",
+        "timestampMs", "ownerUid", "staffUids", "staffEmails", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user session profile keyed by Firebase UID."
+    },
+    "/arenas/{arenaId}": {
+      "schema": { "$ref": "#/entities/ArenaConfig" },
+      "description": "Shared Chauhan Fitness Arena configuration, permissions, and staff ACL."
+    },
+    "/arenas/{arenaId}/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/PublicCounters" },
+      "description": "Monotonic counters for sequential CFA IDs and receipts."
+    },
+    "/arenas/{arenaId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/MembershipPlan" },
+      "description": "Membership plans in INR."
+    },
+    "/arenas/{arenaId}/staff_accounts/{staffKey}": {
+      "schema": { "$ref": "#/entities/StaffAccount" },
+      "description": "Staff accounts for Owner and Manager."
+    },
+    "/arenas/{arenaId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Gym member records keyed by unique CFA ID."
+    },
+    "/arenas/{arenaId}/payments/{receiptNumber}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Immutable financial payment ledger keyed by receipt number (Owner-only ACL field updates permitted)."
+    },
+    "/arenas/{arenaId}/attendance/{attId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Attendance logs keyed by {memberId}_{dateKey}."
+    },
+    "/arenas/{arenaId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail visible only to Owner."
+    }
+  }
+}

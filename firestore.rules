@@ -1,0 +1,512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedOwner() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'kumrisantosh74@gmail.com';
+    }
+
+    function isVerifiedEmailIn(emailList) {
+      return isSignedIn() &&
+             emailList is list &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email in emailList;
+    }
+
+    function isStringListBounded(listVal, maxLen) {
+      return listVal is list &&
+             listVal.size() <= maxLen &&
+             (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function canReadArenaDoc(data) {
+      return isBootstrappedOwner() ||
+             data.ownerUid == request.auth.uid ||
+             request.auth.uid in data.staffUids ||
+             (request.auth.token.email_verified == true &&
+              request.auth.token.email in data.staffEmails);
+    }
+
+    function canReadMemberOwnedDoc(data) {
+      return canReadArenaDoc(data) ||
+             data.memberUid == request.auth.uid ||
+             (request.auth.token.email_verified == true &&
+              'memberEmail' in data &&
+              data.memberEmail is string &&
+              data.memberEmail.size() > 0 &&
+              data.memberEmail == request.auth.token.email);
+    }
+
+    function isArenaOwner(arenaId) {
+      let arena = get(/databases/$(database)/documents/arenas/$(arenaId)).data;
+      return isBootstrappedOwner() || arena.ownerUid == request.auth.uid;
+    }
+
+    function isArenaStaff(arenaId) {
+      let arena = get(/databases/$(database)/documents/arenas/$(arenaId)).data;
+      return isBootstrappedOwner() ||
+             arena.ownerUid == request.auth.uid ||
+             request.auth.uid in arena.staffUids ||
+             (request.auth.token.email_verified == true &&
+              request.auth.token.email in arena.staffEmails);
+    }
+
+    function isValidUserDoc(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('lastRole' in data) || data.lastRole in ['OWNER', 'MANAGER', 'MEMBER']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidArenaConfig(data) {
+      return data.arenaName is string && data.arenaName.size() >= 2 && data.arenaName.size() <= 120 &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             (!('managerEmail' in data) || (data.managerEmail is string && data.managerEmail.size() <= 160)) &&
+             data.nextMemberNumber is int && data.nextMemberNumber >= 1 && data.nextMemberNumber <= 1000000 &&
+             data.nextReceiptNumber is int && data.nextReceiptNumber >= 1 && data.nextReceiptNumber <= 10000000 &&
+             data.canRegisterMembers is bool &&
+             data.canUpdateMembers is bool &&
+             data.canUploadPhotos is bool &&
+             data.canRecordCashUpi is bool &&
+             data.canProcessOnlinePayments is bool &&
+             data.canGenerateReceipts is bool &&
+             data.canManageAttendance is bool &&
+             data.canDeactivateMembers is bool &&
+             data.feeReminderEnabled is bool &&
+             data.overdueAlertEnabled is bool &&
+             data.paymentReceiptAlertEnabled is bool &&
+             data.dailyCollectionSummaryEnabled is bool &&
+             data.reminderDaysBeforeDue is int && data.reminderDaysBeforeDue >= 1 && data.reminderDaysBeforeDue <= 30 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublicCounters(data) {
+      return data.nextMemberNumber is int && data.nextMemberNumber >= 1 && data.nextMemberNumber <= 1000000 &&
+             data.nextReceiptNumber is int && data.nextReceiptNumber >= 1 && data.nextReceiptNumber <= 10000000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlan(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.durationMonths is int && data.durationMonths >= 1 && data.durationMonths <= 24 &&
+             data.feeInr is int && data.feeInr >= 100 && data.feeInr <= 500000 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.active is bool &&
+             data.featured is bool &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStaffAccount(data) {
+      return data.staffKey in ['OWNER', 'MANAGER'] &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 80 &&
+             data.pinHash is string && data.pinHash.size() >= 10 && data.pinHash.size() <= 300 &&
+             data.defaultPin is bool &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMember(data) {
+      return data.memberId is string && data.memberId.size() >= 4 && data.memberId.size() <= 20 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.contactNumber is string && data.contactNumber.size() == 10 &&
+             (!('photoPath' in data) || (data.photoPath is string && data.photoPath.size() <= 500)) &&
+             (!('photoThumbBase64' in data) || (data.photoThumbBase64 is string && data.photoThumbBase64.size() <= 60000)) &&
+             data.passwordHash is string && data.passwordHash.size() >= 10 && data.passwordHash.size() <= 300 &&
+             data.registrationDate is int && data.registrationDate >= 0 &&
+             data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 64 &&
+             data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+             data.planFeeInr is int && data.planFeeInr >= 1 && data.planFeeInr <= 500000 &&
+             data.membershipStartDate is int && data.membershipStartDate >= 0 &&
+             data.lastPaymentDate is int && data.lastPaymentDate >= 0 &&
+             data.nextFeeDueDate is int && data.nextFeeDueDate >= 0 &&
+             data.deactivated is bool &&
+             data.notes is string && data.notes.size() <= 400 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             (!('memberEmail' in data) || (data.memberEmail is string && data.memberEmail.size() <= 160)) &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPayment(data) {
+      return data.receiptNumber is string && data.receiptNumber.size() >= 6 && data.receiptNumber.size() <= 64 &&
+             data.memberId is string && data.memberId.size() >= 4 && data.memberId.size() <= 20 &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 64 &&
+             data.planName is string && data.planName.size() >= 2 && data.planName.size() <= 100 &&
+             data.amountInr is int && data.amountInr >= 1 && data.amountInr <= 500000 &&
+             data.paymentMethod in ['CASH', 'UPI', 'ONLINE_CARD', 'ONLINE_NETBANKING'] &&
+             data.paymentStatus in ['PAID', 'AUTHORIZED_ONLINE'] &&
+             data.transactionRef is string && data.transactionRef.size() >= 1 && data.transactionRef.size() <= 120 &&
+             data.paymentDate is int && data.paymentDate >= 0 &&
+             data.periodStartDate is int && data.periodStartDate >= 0 &&
+             data.periodEndDate is int && data.periodEndDate >= 0 &&
+             data.recordedByRole in ['OWNER', 'MANAGER', 'MEMBER'] &&
+             data.recordedByName is string && data.recordedByName.size() >= 2 && data.recordedByName.size() <= 100 &&
+             data.notes is string && data.notes.size() <= 400 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             (!('memberEmail' in data) || (data.memberEmail is string && data.memberEmail.size() <= 160)) &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAttendance(data) {
+      return data.memberId is string && data.memberId.size() >= 4 && data.memberId.size() <= 20 &&
+             data.memberName is string && data.memberName.size() >= 2 && data.memberName.size() <= 100 &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             data.checkInTime is int && data.checkInTime > 0 &&
+             (!('checkOutTime' in data) || (data.checkOutTime is int && data.checkOutTime >= data.checkInTime)) &&
+             data.markedByName is string && data.markedByName.size() >= 2 && data.markedByName.size() <= 100 &&
+             data.memberUid is string && data.memberUid.size() <= 128 &&
+             (!('memberEmail' in data) || (data.memberEmail is string && data.memberEmail.size() <= 160)) &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorRole in ['OWNER', 'MANAGER', 'MEMBER', 'SYSTEM'] &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 64 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 64 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 500 &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             isStringListBounded(data.staffUids, 10) &&
+             isStringListBounded(data.staffEmails, 10) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. User session metadata (strictly per-user isolated)
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserDoc(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'lastRole', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserDoc(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'lastRole', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Arena Configuration & Staff ACL
+    match /arenas/{arenaId} {
+      allow get, list: if isSignedIn() && canReadArenaDoc(resource.data);
+      allow create: if isSignedIn() &&
+                       isValidId(arenaId) &&
+                       isValidArenaConfig(incoming()) &&
+                       incoming().keys().hasAll([
+                         'arenaName', 'ownerUid', 'staffUids', 'staffEmails',
+                         'nextMemberNumber', 'nextReceiptNumber',
+                         'canRegisterMembers', 'canUpdateMembers', 'canUploadPhotos',
+                         'canRecordCashUpi', 'canProcessOnlinePayments', 'canGenerateReceipts',
+                         'canManageAttendance', 'canDeactivateMembers',
+                         'feeReminderEnabled', 'overdueAlertEnabled',
+                         'paymentReceiptAlertEnabled', 'dailyCollectionSummaryEnabled',
+                         'reminderDaysBeforeDue', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'arenaName', 'ownerUid', 'staffUids', 'staffEmails', 'managerEmail',
+                         'nextMemberNumber', 'nextReceiptNumber',
+                         'canRegisterMembers', 'canUpdateMembers', 'canUploadPhotos',
+                         'canRecordCashUpi', 'canProcessOnlinePayments', 'canGenerateReceipts',
+                         'canManageAttendance', 'canDeactivateMembers',
+                         'feeReminderEnabled', 'overdueAlertEnabled',
+                         'paymentReceiptAlertEnabled', 'dailyCollectionSummaryEnabled',
+                         'reminderDaysBeforeDue', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isBootstrappedOwner();
+
+      allow update: if isSignedIn() &&
+                       isValidId(arenaId) &&
+                       isValidArenaConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         ((isBootstrappedOwner() || request.auth.uid == existing().ownerUid) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'arenaName', 'ownerUid', 'staffUids', 'staffEmails', 'managerEmail',
+                            'nextMemberNumber', 'nextReceiptNumber',
+                            'canRegisterMembers', 'canUpdateMembers', 'canUploadPhotos',
+                            'canRecordCashUpi', 'canProcessOnlinePayments', 'canGenerateReceipts',
+                            'canManageAttendance', 'canDeactivateMembers',
+                            'feeReminderEnabled', 'overdueAlertEnabled',
+                            'paymentReceiptAlertEnabled', 'dailyCollectionSummaryEnabled',
+                            'reminderDaysBeforeDue', 'updatedAt'
+                          ])) ||
+                         ((request.auth.uid in existing().staffUids || isVerifiedEmailIn(existing().staffEmails)) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'nextMemberNumber', 'nextReceiptNumber', 'updatedAt'
+                          ]))
+                       );
+      allow delete: if false;
+
+      // 2b. Atomic sequence counter doc (seq) for monotonic ID allocation
+      match /counters/{counterId} {
+        allow get: if isSignedIn() && isValidId(counterId) && counterId == 'seq' && exists(/databases/$(database)/documents/arenas/$(arenaId));
+        allow list: if false;
+        allow create: if isSignedIn() &&
+                         isValidId(counterId) &&
+                         counterId == 'seq' &&
+                         isValidPublicCounters(incoming()) &&
+                         incoming().keys().hasAll(['nextMemberNumber', 'nextReceiptNumber', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['nextMemberNumber', 'nextReceiptNumber', 'updatedAt']) &&
+                         isArenaOwner(arenaId);
+        allow update: if isSignedIn() &&
+                         isValidId(counterId) &&
+                         counterId == 'seq' &&
+                         isValidPublicCounters(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nextMemberNumber', 'nextReceiptNumber', 'updatedAt']) &&
+                         (
+                           isArenaStaff(arenaId) ||
+                           (incoming().nextMemberNumber >= existing().nextMemberNumber &&
+                            incoming().nextMemberNumber <= existing().nextMemberNumber + 1 &&
+                            incoming().nextReceiptNumber >= existing().nextReceiptNumber &&
+                            incoming().nextReceiptNumber <= existing().nextReceiptNumber + 1)
+                         );
+        allow delete: if false;
+      }
+
+      // 3. Membership Plans (active catalog readable by signed-in members/staff; mutations Owner-only)
+      match /plans/{planId} {
+        allow get, list: if isSignedIn() && (canReadArenaDoc(resource.data) || resource.data.active == true);
+        allow create: if isSignedIn() &&
+                         isValidId(planId) &&
+                         isValidPlan(incoming()) &&
+                         incoming().keys().hasAll([
+                           'name', 'durationMonths', 'feeInr', 'description',
+                           'active', 'featured', 'ownerUid', 'staffUids', 'staffEmails',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'name', 'durationMonths', 'feeInr', 'description',
+                           'active', 'featured', 'ownerUid', 'staffUids', 'staffEmails',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isArenaOwner(arenaId);
+        allow update: if isSignedIn() &&
+                         isValidId(planId) &&
+                         isValidPlan(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isArenaOwner(arenaId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'durationMonths', 'feeInr', 'description',
+                           'active', 'featured', 'ownerUid', 'staffUids', 'staffEmails',
+                           'updatedAt'
+                         ]);
+        allow delete: if isSignedIn() && isArenaOwner(arenaId);
+      }
+
+      // 4. Staff Accounts (Owner & Manager PIN hashes — strictly staff-only)
+      match /staff_accounts/{staffKey} {
+        allow get, list: if isSignedIn() && canReadArenaDoc(resource.data);
+        allow create: if isSignedIn() &&
+                         isValidId(staffKey) &&
+                         isValidStaffAccount(incoming()) &&
+                         incoming().staffKey == staffKey &&
+                         incoming().keys().hasAll([
+                           'staffKey', 'fullName', 'username', 'pinHash', 'defaultPin',
+                           'ownerUid', 'staffUids', 'staffEmails', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'staffKey', 'fullName', 'username', 'pinHash', 'defaultPin',
+                           'ownerUid', 'staffUids', 'staffEmails', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isArenaOwner(arenaId);
+        allow update: if isSignedIn() &&
+                         isValidId(staffKey) &&
+                         isValidStaffAccount(incoming()) &&
+                         incoming().staffKey == existing().staffKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isArenaOwner(arenaId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'username', 'pinHash', 'defaultPin',
+                           'ownerUid', 'staffUids', 'staffEmails', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      // 5. Members (PII-isolated: Staff OR the owning Member only)
+      match /members/{memberId} {
+        allow get, list: if isSignedIn() && canReadMemberOwnedDoc(resource.data);
+        allow create: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         isValidMember(incoming()) &&
+                         incoming().memberId == memberId &&
+                         incoming().keys().hasAll([
+                           'memberId', 'fullName', 'contactNumber', 'passwordHash',
+                           'registrationDate', 'planId', 'planName', 'planFeeInr',
+                           'membershipStartDate', 'lastPaymentDate', 'nextFeeDueDate',
+                           'deactivated', 'notes', 'memberUid', 'ownerUid',
+                           'staffUids', 'staffEmails', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'memberId', 'fullName', 'contactNumber', 'photoPath', 'photoThumbBase64',
+                           'passwordHash', 'registrationDate', 'planId', 'planName', 'planFeeInr',
+                           'membershipStartDate', 'lastPaymentDate', 'nextFeeDueDate',
+                           'deactivated', 'notes', 'memberUid', 'memberEmail', 'ownerUid',
+                           'staffUids', 'staffEmails', 'createdAt', 'updatedAt'
+                         ]) &&
+                         (
+                           isArenaStaff(arenaId) ||
+                           (incoming().memberUid == request.auth.uid && incoming().deactivated == false)
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(memberId) &&
+                         isValidMember(incoming()) &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isArenaStaff(arenaId) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'fullName', 'contactNumber', 'photoPath', 'photoThumbBase64',
+                              'passwordHash', 'planId', 'planName', 'planFeeInr',
+                              'membershipStartDate', 'lastPaymentDate', 'nextFeeDueDate',
+                              'deactivated', 'notes', 'memberUid', 'memberEmail', 'ownerUid',
+                              'staffUids', 'staffEmails', 'updatedAt'
+                            ])) ||
+                           ((existing().memberUid == request.auth.uid ||
+                             (request.auth.token.email_verified == true &&
+                              'memberEmail' in existing() &&
+                              existing().memberEmail is string &&
+                              existing().memberEmail.size() > 0 &&
+                              existing().memberEmail == request.auth.token.email)) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'fullName', 'contactNumber', 'photoPath', 'photoThumbBase64',
+                              'memberUid', 'memberEmail', 'updatedAt'
+                            ]))
+                         );
+        allow delete: if isSignedIn() && isArenaOwner(arenaId);
+      }
+
+      // 6. Payments (Immutable ledger; Members can read own & create only during self-registration)
+      match /payments/{receiptNumber} {
+        allow get, list: if isSignedIn() && canReadMemberOwnedDoc(resource.data);
+        allow create: if isSignedIn() &&
+                         isValidId(receiptNumber) &&
+                         isValidPayment(incoming()) &&
+                         incoming().receiptNumber == receiptNumber &&
+                         incoming().keys().hasAll([
+                           'receiptNumber', 'memberId', 'memberName', 'planId', 'planName',
+                           'amountInr', 'paymentMethod', 'paymentStatus', 'transactionRef',
+                           'paymentDate', 'periodStartDate', 'periodEndDate',
+                           'recordedByRole', 'recordedByName', 'notes',
+                           'memberUid', 'ownerUid', 'staffUids', 'staffEmails', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'receiptNumber', 'memberId', 'memberName', 'planId', 'planName',
+                           'amountInr', 'paymentMethod', 'paymentStatus', 'transactionRef',
+                           'paymentDate', 'periodStartDate', 'periodEndDate',
+                           'recordedByRole', 'recordedByName', 'notes',
+                           'memberUid', 'memberEmail', 'ownerUid', 'staffUids', 'staffEmails', 'createdAt'
+                         ]) &&
+                         (
+                           isArenaStaff(arenaId) ||
+                           (incoming().memberUid == request.auth.uid &&
+                            incoming().recordedByRole == 'MEMBER' &&
+                            existsAfter(/databases/$(database)/documents/arenas/$(arenaId)/members/$(incoming().memberId)))
+                         );
+        allow update: if isSignedIn() &&
+                         isValidId(receiptNumber) &&
+                         isArenaOwner(arenaId) &&
+                         isValidPayment(incoming()) &&
+                         incoming().receiptNumber == existing().receiptNumber &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().amountInr == existing().amountInr &&
+                         incoming().paymentDate == existing().paymentDate &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'staffUids', 'staffEmails']);
+        allow delete: if false;
+      }
+
+      // 7. Attendance (Staff manage check-in/out; Members can read own attendance only)
+      match /attendance/{attId} {
+        allow get, list: if isSignedIn() && canReadMemberOwnedDoc(resource.data);
+        allow create: if isSignedIn() &&
+                         isValidId(attId) &&
+                         isValidAttendance(incoming()) &&
+                         incoming().keys().hasAll([
+                           'memberId', 'memberName', 'dateKey', 'checkInTime', 'markedByName',
+                           'memberUid', 'ownerUid', 'staffUids', 'staffEmails',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'memberId', 'memberName', 'dateKey', 'checkInTime', 'checkOutTime',
+                           'markedByName', 'memberUid', 'memberEmail', 'ownerUid',
+                           'staffUids', 'staffEmails', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isArenaStaff(arenaId);
+        allow update: if isSignedIn() &&
+                         isValidId(attId) &&
+                         isValidAttendance(incoming()) &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         isArenaStaff(arenaId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'checkOutTime', 'markedByName', 'memberName', 'memberUid', 'memberEmail',
+                           'ownerUid', 'staffUids', 'staffEmails', 'updatedAt'
+                         ]);
+        allow delete: if isSignedIn() && isArenaOwner(arenaId);
+      }
+
+      // 8. Audit Logs (Owner reads only; immutable append-only)
+      match /audit_logs/{logId} {
+        allow get, list: if isSignedIn() && (isBootstrappedOwner() || resource.data.ownerUid == request.auth.uid);
+        allow create: if isSignedIn() &&
+                         isValidId(logId) &&
+                         isValidAuditLog(incoming()) &&
+                         incoming().keys().hasAll([
+                           'actorRole', 'actorName', 'action', 'targetId', 'details',
+                           'timestampMs', 'ownerUid', 'staffUids', 'staffEmails', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'actorRole', 'actorName', 'action', 'targetId', 'details',
+                           'timestampMs', 'ownerUid', 'staffUids', 'staffEmails', 'createdAt'
+                         ]) &&
+                         (isArenaStaff(arenaId) || incoming().actorRole == 'MEMBER');
+        allow update, delete: if false;
+      }
+    }
+  }
+}
